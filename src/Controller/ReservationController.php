@@ -31,6 +31,7 @@ final class ReservationController
     {
         $salleId = filter_input(INPUT_GET, 'salle', FILTER_VALIDATE_INT);
 
+        // Visiteurs peuvent voir la liste filtrée, authentifiés peuvent créer
         $liste = $salleId !== false && $salleId !== null
             ? $this->reservations->listerParSalle($salleId)
             : $this->reservations->lister();
@@ -40,6 +41,8 @@ final class ReservationController
             'reservations' => $liste,
             'salles'       => $this->salles->lister(),
             'salleFiltre'  => $salleId,
+            'isAuthenticated' => $_SESSION['authenticated'] ?? false,
+            'userRole'      => $_SESSION['user_role'] ?? null,
         ]);
     }
 
@@ -54,11 +57,19 @@ final class ReservationController
         return $this->vue->rendu('reservation/show.php', [
             'titre'       => 'Détail de la réservation',
             'reservation' => $reservation,
+            'isAuthenticated' => $_SESSION['authenticated'] ?? false,
+            'userRole'      => $_SESSION['user_role'] ?? null,
         ]);
     }
 
     public function create(): string
     {
+        // Seuls les utilisateurs authentifiés peuvent créer des réservations
+        if (!($_SESSION['authenticated'] ?? false)) {
+            header('Location: /connexion');
+            exit;
+        }
+
         return $this->vue->rendu('reservation/form.php', [
             'titre'       => 'Créer une réservation',
             'reservation' => null,
@@ -66,11 +77,18 @@ final class ReservationController
             'salles'      => $this->salles->lister(),
             'erreurs'     => $this->flash('erreurs', []),
             'anciennes'   => $this->flash('anciennes', []),
+            'isAuthenticated' => true,
         ]);
     }
 
     public function store(): string
     {
+        // Seuls les utilisateurs authentifiés peuvent créer des réservations
+        if (!($_SESSION['authenticated'] ?? false)) {
+            http_response_code(403);
+            return 'Accès refusé : authentification requise.';
+        }
+
         $donnees = $this->donneesHttp();
         $resultat = $this->validateur->validate($donnees);
 
@@ -110,6 +128,12 @@ final class ReservationController
 
     public function cancel(int $id): string
     {
+        // Seuls les utilisateurs authentifiés peuvent annuler
+        if (!($_SESSION['authenticated'] ?? false)) {
+            http_response_code(403);
+            return 'Accès refusé : authentification requise.';
+        }
+
         try {
             $this->annulerReservation->executer($id);
         } catch (ReservationIntrouvableException $e) {

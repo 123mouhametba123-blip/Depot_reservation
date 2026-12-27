@@ -23,9 +23,14 @@ final class SalleController
 
     public function index(): string
     {
+        // Visiteurs peuvent voir la liste, utilisateurs authentifiés ont accès pleinement
+        $salles = $this->salles->lister();
+
         return $this->vue->rendu('salle/index.php', [
             'titre'  => 'Liste des salles',
-            'salles' => $this->salles->lister(),
+            'salles' => $salles,
+            'isAuthenticated' => $_SESSION['authenticated'] ?? false,
+            'userRole'      => $_SESSION['user_role'] ?? null,
         ]);
     }
 
@@ -41,22 +46,37 @@ final class SalleController
             'titre'         => 'Détail de la salle',
             'salle'         => $salle,
             'reservations'  => $salle->reservations()->orderByDesc('date_debut')->get(),
+            'isAuthenticated' => $_SESSION['authenticated'] ?? false,
+            'userRole'      => $_SESSION['user_role'] ?? null,
         ]);
     }
 
     public function create(): string
     {
+        // Seuls les utilisateurs authentifiés peuvent accéder au formulaire
+        if (!($_SESSION['authenticated'] ?? false)) {
+            header('Location: /connexion');
+            exit;
+        }
+
         return $this->vue->rendu('salle/form.php', [
             'titre'      => 'Ajouter une salle',
             'salle'      => null,
             'action'     => '/salles',
             'erreurs'    => $this->flash('erreurs', []),
             'anciennes'  => $this->flash('anciennes', []),
+            'isAuthenticated' => true,
         ]);
     }
 
     public function store(): string
     {
+        // Seuls les utilisateurs authentifiés peuvent créer des salles
+        if (!($_SESSION['authenticated'] ?? false)) {
+            http_response_code(403);
+            return 'Accès refusé : authentification requise.';
+        }
+
         $donnees = $this->donneesHttp();
         $resultat = $this->validateur->validate($donnees);
 
@@ -85,6 +105,12 @@ final class SalleController
 
     public function edit(int $id): string
     {
+        // Seuls les utilisateurs authentifiés peuvent modifier
+        if (!($_SESSION['authenticated'] ?? false)) {
+            header('Location: /connexion');
+            exit;
+        }
+
         $salle = $this->salles->trouverParId($id);
         if ($salle === null) {
             http_response_code(404);
@@ -97,11 +123,18 @@ final class SalleController
             'action'    => "/salles/{$id}/edit",
             'erreurs'   => $this->flash('erreurs', []),
             'anciennes' => $this->flash('anciennes', []),
+            'isAuthenticated' => true,
         ]);
     }
 
     public function update(int $id): string
     {
+        // Seuls les utilisateurs authentifiés peuvent modifier
+        if (!($_SESSION['authenticated'] ?? false)) {
+            http_response_code(403);
+            return 'Accès refusé : authentification requise.';
+        }
+
         $salle = $this->salles->trouverParId($id);
         if ($salle === null) {
             http_response_code(404);

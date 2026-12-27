@@ -1,10 +1,14 @@
 <?php
 
 /**
- * Liste des salles — design « Campus Salles — Émeraude & Encre ».
+ * Liste des salles — design « Campus Salles », mode visiteur inclus.
  *
  * @var list<\App\Model\Salle> $salles
+ * @var bool $isAuthenticated
+ * @var string|null $userRole
  */
+$isAuthenticated = $_SESSION['authenticated'] ?? false;
+$userRole = $_SESSION['user_role'] ?? null;
 $capaciteTotale = array_sum(array_map(static fn ($salle): int => (int) $salle->capacite, $salles));
 $types = ['cours', 'informatique', 'laboratoire', 'amphitheatre', 'reunion'];
 ?>
@@ -15,7 +19,14 @@ $types = ['cours', 'informatique', 'laboratoire', 'amphitheatre', 'reunion'];
             <h1 class="font-headline text-headline-lg text-on-surface">Salles universitaires</h1>
             <p class="font-body text-body-md text-on-background mt-1"><?= st_e(count($salles)) ?> salles enregistrées · <?= st_e($capaciteTotale) ?> places au total</p>
         </div>
-        <a href="/salles/create" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change self-start sm:self-auto">+ Ajouter une salle</a>
+
+        <!-- Bouton "Ajouter salle" visible uniquement aux utilisateurs authentifiés -->
+        <?php if ($isAuthenticated && $userRole === 'admin') : ?>
+            <a href="/salles/create" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-self-start sm:self-auto">+ Ajouter une salle</a>
+        <?php else : ?>
+            <!-- Visiteur : lien vers se connecter -->
+            <span class="text-on-surface-muted font-label text-label-lg">+ Ajouter une salle</span>
+        <?php endif; ?>
     </div>
 
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par type de salle">
@@ -55,10 +66,14 @@ $types = ['cours', 'informatique', 'laboratoire', 'amphitheatre', 'reunion'];
                         </div>
                         <footer class="flex items-center gap-2 pt-1">
                             <a href="/salles/<?= st_e($salle->id) ?>" class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded bg-surface border border-outline text-on-surface font-label text-label-sm hover:bg-surface-subtle transition-colors duration-state-change">Détail</a>
-                            <?php if ($salle->active) : ?>
-                                <a href="/reservations/create?salle=<?= st_e($salle->id) ?>" class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-primary-dark transition-colors duration-state-change">Réserver</a>
-                            <?php else : ?>
+                            <!-- Formulaire de réservation visible uniquement si salle active + utilisateur authentifié -->
+                            <?php if ($salle->active && $isAuthenticated) : ?>
+                                <a href="/reservations/create?salle=<?= st_e($salle->id)" class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-primary-dark transition-colors duration-state-change">Réserver</a>
+                            <?php elseif (!$salle->active) : ?>
                                 <span class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded bg-surface-subtle text-on-surface-muted font-label text-label-sm">Indisponible</span>
+                            <?php else : ?>
+                                <!-- Visiteur : lien vers se connecter -->
+                                <a href="/connexion" class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded bg-surface text-on-surface border border-outline font-label text-label-sm hover:bg-surface-subtle transition-colors duration-state-change">Se connecter pour réserver</a>
                             <?php endif; ?>
                         </footer>
                     </div>
@@ -67,18 +82,18 @@ $types = ['cours', 'informatique', 'laboratoire', 'amphitheatre', 'reunion'];
         <?php endif; ?>
     </section>
 
-</main>
+    <script>
+        const chips = document.querySelectorAll('.filter-chip');
+        const articles = document.querySelectorAll('[data-room-type]');
+        chips.forEach(chip => chip.addEventListener('click', () => {
+            const filtre = chip.dataset.filter;
+            chips.forEach(c => {
+                const actif = c === chip;
+                c.className = 'filter-chip px-3.5 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change ' +
+                    (actif ? 'bg-primary text-on-primary' : 'bg-surface border border-outline text-on-surface-muted hover:text-on-surface');
+            });
+            articles.forEach(a => { a.hidden = filtre !== 'tous' && a.dataset.roomType !== filtre; });
+        }));
+    </script>
 
-<script>
-    const chips = document.querySelectorAll('.filter-chip');
-    const articles = document.querySelectorAll('[data-room-type]');
-    chips.forEach(chip => chip.addEventListener('click', () => {
-        const filtre = chip.dataset.filter;
-        chips.forEach(c => {
-            const actif = c === chip;
-            c.className = 'filter-chip px-3.5 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change ' +
-                (actif ? 'bg-primary text-on-primary' : 'bg-surface border border-outline text-on-surface-muted hover:text-on-surface');
-        });
-        articles.forEach(a => { a.hidden = filtre !== 'tous' && a.dataset.roomType !== filtre; });
-    }));
-</script>
+</main>
