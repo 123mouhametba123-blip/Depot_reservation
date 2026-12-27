@@ -10,6 +10,7 @@ final class View
     public function __construct(
         private readonly string $cheminBase,
     ) {
+        require_once dirname(__DIR__, 2) . '/templates/layout/helpers.php';
     }
 
     /**

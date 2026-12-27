@@ -48,4 +48,10 @@ final class Reservation extends Model
     {
         return $this->belongsTo(Salle::class, 'salle_id');
     }
+
+    /** Indique si la réservation a été annulée (utilisé par les vues). */
+    public function getAnnuleAttribute(): bool
+    {
+        return $this->statut === self::STATUT_ANNULEE;
+    }
 }

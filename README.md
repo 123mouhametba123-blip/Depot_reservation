@@ -1,4 +1,4 @@
-# Réservation de salles universitaires — Reservation_mouhamed
+# Réservation de salles universitaires — Depot_reservation
 
 Application web (projet ODC-P8) de consultation des salles et de gestion de
 leurs réservations. Développée en **PHP orienté objet**, sans framework
@@ -60,8 +60,8 @@ Une réservation annulée ne bloque plus la salle.
 
 ```bash
 # 1. Cloner le projet
-git clone https://github.com/<vous>/Reservation_mouhamed.git
-cd Reservation_mouhamed
+git clone https://github.com/123mouhametba123-blip/Depot_reservation.git
+cd Depot_reservation
 
 # 2. Installer les dépendances
 composer install
@@ -129,7 +129,7 @@ vendor/bin/phpunit --testsuite Integration
 ## Structure du projet
 
 ```
-Reservation_mouhamed/
+Depot_reservation/
 ├── config/
 │   ├── container.php          # conteneur PHP-DI
 │   └── database.php           # démarrage Eloquent (Capsule\Manager)
