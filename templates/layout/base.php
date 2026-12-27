@@ -9,6 +9,12 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+// État d'authentification
+$isAuthenticated = $_SESSION['authenticated'] ?? false;
+$userRole = $_SESSION['user_role'] ?? null;
+$userName = $_SESSION['user_name'] ?? null;
+
 $succes = $_SESSION['succes'] ?? null;
 unset($_SESSION['succes']);
 
@@ -53,6 +59,19 @@ $estActive = static function (string $racine) use ($pageActuelle): string {
 
         <div class="flex items-center gap-2">
             <a href="/reservations/create" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-surface text-primary hover:bg-primary-container font-label text-label-lg shadow-sm transition-colors duration-state-change">+ Réserver</a>
+
+            <!-- Liens d'auth selon l'état de connexion -->
+            <?php if ($isAuthenticated) : ?>
+                <div class="hidden md:items-center gap-2">
+                    <span class="font-label text-label-lg text-on-surface">Bonjour, <?= st_e($userName) ?></span>
+                    <a href="/deconnexion" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-outline font-label text-label-sm shadow-sm hover:bg-surface-subtle transition-colors duration-state-change">Déconnexion</a>
+                </div>
+            <?php else : ?>
+                <div class="hidden md:items-center gap-2">
+                    <a href="/connexion" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-outline font-label text-label-sm shadow-sm hover:bg-surface-subtle transition-colors duration-state-change">Connexion</a>
+                    <a href="/inscription" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-outline font-label text-label-sm shadow-sm hover:bg-surface-subtle transition-colors duration-state-change">Inscription</a>
+                </div>
+            <?php endif; ?>
             <button type="button" id="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-on-primary/10 text-on-primary hover:bg-on-primary/20">
                 <span class="material-symbols-outlined" aria-hidden="true">menu</span>
             </button>
